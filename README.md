@@ -71,9 +71,9 @@ Nothing is trained or fine-tuned; all models are pretrained.
 
 ## 4. Evaluation
 
-> **TODO:** fill every number below from [results/v2/results.json](results/v2/results.json) (produced by `scripts/evaluate_v2.py`). No number may appear here unless that file contains it.
+> **Run metadata:** evaluation artifacts were written under `/home/ajadhav/Pratik/workspace/benchmarks/{v2,v3a,v3b}/results.json` (commit `f18137f`, timestamp `2026-12-07`, collection `sc_criminal_cpu`: 1,889 judgments / 52,101 parents / 129,707 chunks).
 
-**Benchmark v2** (`scripts/generate_benchmark_v2.py`, seed 42):
+**Benchmark v2** (`scripts/generate_benchmark_v2.py`, seed 42; `n = 150` in-scope queries, `out_of_scope` `n = 5`):
 - **legal-issue queries:** 100, written from judgment body sections (never from headnotes)
 - **fact-pattern queries:** 50
 - **out-of-scope queries:** 5
@@ -85,16 +85,32 @@ The ground truth is the target judgment's `doc_id`, and ranking is at judgment l
 
 | Configuration | Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR@10 [95% CI] | nDCG@10 | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|---|---|
-| Dense | TODO | | | | | | | |
-| BM25 | TODO | | | | | | | |
-| Hybrid RRF | TODO | | | | | | | |
-| Full funnel | TODO | | | | | | | |
-| Full without authority prior | TODO | | | | | | | |
+| Dense | 0.3067 | 0.4533 | 0.5400 | 0.6067 | 0.3971 [0.3254, 0.4651] | 0.4471 | 48.9 | 59.1 |
+| BM25 | 0.5200 | 0.6333 | 0.7133 | 0.7933 | 0.5971 [0.5218, 0.6667] | 0.6434 | 1278.0 | 3082.9 |
+| Hybrid RRF | 0.4000 | 0.5533 | 0.6600 | 0.7667 | 0.5033 [0.4338, 0.5718] | 0.5660 | 1301.7 | 3101.8 |
+| Full funnel | 0.4400 | 0.6533 | 0.6933 | 0.8133 | 0.5582 [0.4922, 0.6229] | 0.6191 | 2281.2 | 4630.7 |
+| Full without authority prior | 0.4467 | 0.6533 | 0.7000 | 0.8067 | 0.5648 [0.4990, 0.6308] | 0.6228 | 2281.7 | 4621.2 |
 
-- **By query type** (legal issue / fact pattern): TODO, from `results.json` → `configs.*.by_type`.
-- **Paired deltas** (Full − no prior, Full − Hybrid, Hybrid − BM25, Hybrid − Dense): TODO.
-- **Refusal calibration** (`MIN_RELEVANCE` sweep on out-of-scope vs in-scope queries): TODO.
-- **Answer quality** (Gemini judge, 15 queries; citation precision; out-of-scope refusal rate): TODO.
+- **By query type (`fact_pattern` n = 50 / `legal_issue` n = 100):**
+  - **Dense:** `fact_pattern` (Hit@1 `0.28`, Hit@3 `0.44`, Hit@5 `0.50`, Hit@10 `0.60`, MRR@10 `0.3736`, nDCG@10 `0.4273`) | `legal_issue` (Hit@1 `0.32`, Hit@3 `0.46`, Hit@5 `0.56`, Hit@10 `0.61`, MRR@10 `0.4088`, nDCG@10 `0.4570`)
+  - **BM25:** `fact_pattern` (Hit@1 `0.82`, Hit@3 `0.86`, Hit@5 `0.88`, Hit@10 `0.94`, MRR@10 `0.8531`, nDCG@10 `0.8733`) | `legal_issue` (Hit@1 `0.37`, Hit@3 `0.52`, Hit@5 `0.63`, Hit@10 `0.72`, MRR@10 `0.4691`, nDCG@10 `0.5285`)
+  - **Hybrid RRF:** `fact_pattern` (Hit@1 `0.50`, Hit@3 `0.64`, Hit@5 `0.76`, Hit@10 `0.88`, MRR@10 `0.5977`, nDCG@10 `0.6644`) | `legal_issue` (Hit@1 `0.35`, Hit@3 `0.51`, Hit@5 `0.61`, Hit@10 `0.71`, MRR@10 `0.4561`, nDCG@10 `0.5169`)
+  - **Full funnel:** `fact_pattern` (Hit@1 `0.50`, Hit@3 `0.68`, Hit@5 `0.70`, Hit@10 `0.88`, MRR@10 `0.6118`, nDCG@10 `0.6747`) | `legal_issue` (Hit@1 `0.41`, Hit@3 `0.64`, Hit@5 `0.69`, Hit@10 `0.78`, MRR@10 `0.5315`, nDCG@10 `0.5914`)
+  - **Full without authority prior:** `fact_pattern` (Hit@1 `0.50`, Hit@3 `0.68`, Hit@5 `0.70`, Hit@10 `0.88`, MRR@10 `0.6118`, nDCG@10 `0.6747`) | `legal_issue` (Hit@1 `0.42`, Hit@3 `0.64`, Hit@5 `0.70`, Hit@10 `0.77`, MRR@10 `0.5413`, nDCG@10 `0.5968`)
+- **Paired deltas (`MRR@10` / `Hit@5`, 95% bootstrap CI):**
+  - `Full − Full without prior`: MRR@10 `-0.0066` `[-0.0190, 0.0050]`, Hit@5 `-0.0067` `[-0.0200, 0.0000]`
+  - `Full − Hybrid RRF`: MRR@10 `+0.0549` `[-0.0032, 0.1176]`, Hit@5 `+0.0333` `[-0.0333, 0.1067]`
+  - `Hybrid RRF − BM25`: MRR@10 `-0.0938` `[-0.1532, -0.0362]`, Hit@5 `-0.0533` `[-0.1200, 0.0133]`
+  - `Hybrid RRF − Dense`: MRR@10 `+0.1062` `[0.0643, 0.1500]`, Hit@5 `+0.1200` `[0.0600, 0.1868]`
+- **Refusal calibration** (`MIN_RELEVANCE = 0.02`; `out_of_scope` `n = 5`, `2 / 5` (`0.40`) refused at `0.02`; in-scope best relevance `p05 = 0.0699`, `median = 0.9586`; out-of-scope best relevance `[0.6881, 0.9465, 0.0088, 0.9424, 0.0166]`):
+  - Threshold `0.02`: OOS refused `0.40`, in-scope refused `0.0067`, Hit@1 refused `0.0000`
+  - Threshold `0.05`: OOS refused `0.40`, in-scope refused `0.0267`, Hit@1 refused `0.0152`
+  - Threshold `0.10`: OOS refused `0.40`, in-scope refused `0.0733`, Hit@1 refused `0.0455`
+  - Threshold `0.15`: OOS refused `0.40`, in-scope refused `0.0933`, Hit@1 refused `0.0606`
+  - Threshold `0.20`: OOS refused `0.40`, in-scope refused `0.1200`, Hit@1 refused `0.0606`
+  - Threshold `0.30`: OOS refused `0.40`, in-scope refused `0.1533`, Hit@1 refused `0.0909`
+- **Answer quality** (Gemini judge `gemini-3.5-flash` on `n = 10` judged queries from `judge_rows.json`, 5 precedents each, `passages_shortened = false`; vs 15 mentioned in prompt template):
+  - Mean scores (/10): Groundedness `8.30`, Ratio/Obiter distinction `7.90`, Statutory accuracy `9.20`, Reasoning `8.00`.
 
 **Benchmark v3 (held-out citations)** checks retrieval against the Court's own citations:
 - **Query:** the court-written issue of an **unseen 2026 judgment**, which is not in the index.
@@ -102,7 +118,25 @@ The ground truth is the target judgment's `doc_id`, and ranking is at judgment l
 - **Scores are lower bounds:** the labels are incomplete, because relevant judgments the Court did not cite count as misses.
 - Construction details are in [docs/data_exploration.md](docs/data_exploration.md).
 
-Results: TODO, from `results/v3a/results.json` (held-out 2026) and `results/v3b/results.json` (in-corpus 2023–2025, citing judgment excluded).
+**Benchmark v3a** (`results/v3a/results.json`, held-out 2026, `n = 13`):
+
+| Configuration | Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR@10 [95% CI] | nDCG@10 | Recall@10 | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|---|---|---|
+| Dense | 0.3077 | 0.3077 | 0.3077 | 0.5385 | 0.3443 [0.1136, 0.5769] | 0.2384 | 0.2885 | 49.1 | 62.9 |
+| BM25 | 0.2308 | 0.3077 | 0.3846 | 0.5385 | 0.3084 [0.1154, 0.5356] | 0.2501 | 0.3590 | 1646.9 | 2929.6 |
+| Hybrid RRF | 0.1538 | 0.3077 | 0.3077 | 0.4615 | 0.2385 [0.0641, 0.4488] | 0.1991 | 0.3205 | 1641.9 | 2858.9 |
+| Full funnel | 0.1538 | 0.3077 | 0.3077 | 0.4615 | 0.2564 [0.0769, 0.4744] | 0.2180 | 0.3205 | 3122.5 | 4430.2 |
+| Full without authority prior | 0.2308 | 0.3077 | 0.3077 | 0.4615 | 0.2949 [0.1026, 0.5256] | 0.2354 | 0.3205 | 3185.2 | 4559.2 |
+
+**Benchmark v3b** (`results/v3b/results.json`, in-corpus 2023–2025, `--exclude-self`, `n = 150`):
+
+| Configuration | Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR@10 [95% CI] | nDCG@10 | Recall@10 | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|---|---|---|
+| Dense | 0.1000 | 0.1733 | 0.2600 | 0.3533 | 0.1671 [0.1216, 0.2208] | 0.1690 | 0.2671 | 52.0 | 69.9 |
+| BM25 | 0.0800 | 0.2067 | 0.3067 | 0.3867 | 0.1675 [0.1251, 0.2148] | 0.1828 | 0.2999 | 1499.8 | 10346.8 |
+| Hybrid RRF | 0.1067 | 0.2000 | 0.2933 | 0.4267 | 0.1874 [0.1423, 0.2416] | 0.1977 | 0.3171 | 1462.0 | 10423.8 |
+| Full funnel | 0.1133 | 0.2067 | 0.2667 | 0.4067 | 0.1844 [0.1349, 0.2451] | 0.1945 | 0.3206 | 2615.4 | 12098.4 |
+| Full without authority prior | 0.1133 | 0.2133 | 0.2667 | 0.4067 | 0.1861 [0.1370, 0.2470] | 0.1959 | 0.3206 | 2658.2 | 12745.1 |
 
 The web UI has an **Evaluation** page that draws these charts in the browser from the same `results.json`.
 
