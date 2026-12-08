@@ -174,22 +174,9 @@ python -m unittest discover tests                                               
 
 ## 8. Future work
 
-- A human-written, lawyer-validated query set with graded relevance.
-- A GPU run (zembed-1 + bge-reranker-v2-m3) as a separate collection and an extra results row.
-- Overruling flags, High Court slices, a learned role classifier, and Qdrant for full-corpus scale.
-
----
-
-## Earlier experiment (separate, not comparable)
-
-These are numbers from an **earlier GPU run on a different corpus**. They are kept for the record only and are **not comparable** with §4:
-- **Corpus:** 400 random 2025 Supreme Court PDFs from Kaggle, 45,000 chunks of 400 characters.
-- **Models:** `zeroentropy/zembed-1` on an NVIDIA B200 MIG slice.
-- **Benchmark:** 40 synthetic queries, matched by file name.
-
-| Configuration (earlier run) | Hit@1 | Hit@3 | Hit@5 | MRR |
-|---|---|---|---|---|
-| Naive Dense | 0.325 | 0.375 | 0.450 | 0.369 |
-| BM25 | 0.775 | 0.875 | 0.925 | 0.832 |
-| Hybrid RRF | 0.425 | 0.750 | 0.875 | 0.587 |
-| Full funnel | 0.775 | 0.950 | 1.000 | 0.861 |
+- **Temporal RAG:** Model statutory effective dates (e.g., pre- vs. post-2024 IPC/CrPC/IEA ↔ BNS/BNSS/BSA transitions and amendments) and precedent chronology (affirming, distinguishing, and overruling over time) so retrieval is point-in-time accurate and avoids citing superseded law.
+- **Graph RAG (citation & statute graphs):** Construct a knowledge graph connecting judgments, cited precedents, statutory sections, and treatment edges to support multi-hop citation traversal and improve retrieval precision and recall.
+- **Built for junior lawyers:** Combine temporal/graph retrieval signals, learned role classification, and calibrated refusal to deliver reliable, everyday legal research workflows tailored for junior lawyers.
+- **Pan-India, all-domain legal coverage:** Scale training/adaptation and indexing beyond 2018–2025 Supreme Court criminal cases to cover civil, constitutional, commercial, property, family, and criminal law across the **Supreme Court, High Courts, and District Courts**.
+- **Structured indexing, lawyer search engine & API / MCP integration:** Design a unified, court- and statute-aware indexing pipeline for Indian law (hybrid vector + lexical + graph storage, e.g., Qdrant + SQLite/graph) exposed both as a dedicated **search engine for lawyers** and as streamlined **REST APIs and MCP (Model Context Protocol) servers** for AI assistant integration.
+- **Lawyer-validated benchmark:** Build a human-written, lawyer-validated evaluation set with graded relevance across court tiers and legal domains.
