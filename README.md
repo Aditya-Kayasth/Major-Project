@@ -30,6 +30,27 @@ All Supreme Court of India **criminal** judgments (by case number) from **2018�
 | Indexed (English PDF available)                | **1,889**        |
 | Parent sections / passages                     | 52,101 / 129,707 |
 
+**Verified full-corpus SQLite audit** (`sc_criminal_cpu`: 1,889 judgments / 52,101 parent sections / 129,707 child chunks; `scripts/run_ieee_ablations.py`, commit `0830980`):
+
+- **PDF layouts:** `old_scr`: 1,159 | `escr_2024`: 629 | `escr_2023`: 101.
+- **Headnote split:** `details`: 1,870 | `body_marker`: 13 | `none`: 6 (`1,883/1,889` = 99.7%).
+- **Author resolution (`author_source`, summing to 1,889):** PDF-derived **1,711** (`pdf_running_header`: 712, `pdf_star`: 317, `pdf_delivered_by`: 289, `pdf_body_signature`: 252, `pdf_order`: 137, `pdf_delivered_by_unmatched`: 4); metadata `coram_star`: 136; `judge_column`: 6; `unknown`: 36.
+  - Full-corpus PDF-vs-metadata agreement (`author_pdf_agrees`): 796 agree, 711 disagree, 382 empty/null.
+- **Bench composition:** `bench_source`: `coram` 1,875, `declared` 14; `bench_strength`: 1-judge (12), 2-judge (1,509), 3-judge (357), 5-judge (10), 7-judge (1).
+
+**Parent rhetorical role distribution (`n = 52,101` parents):**
+
+| Role             | Count  | %      |
+| ---------------- | ------ | ------ |
+| Unclassified     | 21,723 | 41.69% |
+| Headnote         | 8,611  | 16.53% |
+| Submissions      | 5,829  | 11.19% |
+| Ratio/Analysis   | 5,724  | 10.99% |
+| Facts            | 4,798  | 9.21%  |
+| Precedents Cited | 4,152  | 7.97%  |
+| Order            | 1,091  | 2.09%  |
+| Issues           | 173    | 0.33%  |
+
 Selection rule, case types, the author-marker finding, exclusions and gaps: [docs/DATA_CARD.md](docs/DATA_CARD.md). Exploration: [docs/data_exploration.md](docs/data_exploration.md).
 
 ## 3. Architecture
@@ -72,7 +93,7 @@ Nothing is trained or fine-tuned; all models are pretrained.
 
 ## 4. Evaluation
 
-> **Run metadata:** evaluation artifacts were written under `/home/ajadhav/Pratik/workspace/benchmarks/{v2,v3a,v3b}/results.json` (commit `f18137f`, timestamp `2026-12-07`, collection `sc_criminal_cpu`: 1,889 judgments / 52,101 parents / 129,707 chunks).
+> **Run metadata:** evaluation artifacts were written under `$BENCHMARKS_DIR/{v2,v3a,v3b}/results.json` (commit `f18137f`, timestamp `2026-12-07`, collection `sc_criminal_cpu`: 1,889 judgments / 52,101 parents / 129,707 chunks); additional retrieval-only ablations were written to `$BENCHMARKS_DIR/ieee_ablations.json` (`scripts/run_ieee_ablations.py`, commit `0830980`).
 
 **Benchmark v2** (`scripts/generate_benchmark_v2.py`, seed 42; `n = 150` in-scope queries, `out_of_scope` `n = 5`):
 
@@ -104,15 +125,11 @@ The ground truth is the target judgment's `doc_id`, and ranking is at judgment l
   - `Full − Hybrid RRF`: MRR@10 `+0.0549` `[-0.0032, 0.1176]`, Hit@5 `+0.0333` `[-0.0333, 0.1067]`
   - `Hybrid RRF − BM25`: MRR@10 `-0.0938` `[-0.1532, -0.0362]`, Hit@5 `-0.0533` `[-0.1200, 0.0133]`
   - `Hybrid RRF − Dense`: MRR@10 `+0.1062` `[0.0643, 0.1500]`, Hit@5 `+0.1200` `[0.0600, 0.1868]`
-- **Refusal calibration** (`MIN_RELEVANCE = 0.02`; `out_of_scope` `n = 5`, `2 / 5` (`0.40`) refused at `0.02`; in-scope best relevance `p05 = 0.0699`, `median = 0.9586`; out-of-scope best relevance `[0.6881, 0.9465, 0.0088, 0.9424, 0.0166]`):
-  - Threshold `0.02`: OOS refused `0.40`, in-scope refused `0.0067`, Hit@1 refused `0.0000`
-  - Threshold `0.05`: OOS refused `0.40`, in-scope refused `0.0267`, Hit@1 refused `0.0152`
-  - Threshold `0.10`: OOS refused `0.40`, in-scope refused `0.0733`, Hit@1 refused `0.0455`
-  - Threshold `0.15`: OOS refused `0.40`, in-scope refused `0.0933`, Hit@1 refused `0.0606`
-  - Threshold `0.20`: OOS refused `0.40`, in-scope refused `0.1200`, Hit@1 refused `0.0606`
-  - Threshold `0.30`: OOS refused `0.40`, in-scope refused `0.1533`, Hit@1 refused `0.0909`
-- **Answer quality** (Gemini judge `gemini-3.5-flash` on `n = 10` judged queries from `judge_rows.json`, 5 precedents each, `passages_shortened = false`; vs 15 mentioned in prompt template):
-  - Mean scores (/10): Groundedness `8.30`, Ratio/Obiter distinction `7.90`, Statutory accuracy `9.20`, Reasoning `8.00`.
+- **Generation, refusal & answer quality:**
+  - **Generated answers:** 20 total (15 in-scope + 5 OOS).
+  - **Deterministic `citation_precision`:** `1.0000` over `n = 15` in-scope answers (0 unknown external citations; 15/15 include the verification notice).
+  - **OOS refusal on the original 5 v2 OOS prompts:** `2/5` (`0.40`) at the retrieval gate (`MIN_RELEVANCE = 0.02`, no LLM call; best relevance `[0.6881, 0.9465, 0.0088, 0.9424, 0.0166]`) and `4/5` end-to-end (LLM grounding rules refused 2 more; only `OOS-02` on Maharashtra Rent Control was answered).
+  - **LLM-as-a-Judge** (`gemini-3.5-flash`, `n = 10` valid answers, 5 precedents each, `passages_shortened = false`): Groundedness `8.3`, Ratio/Obiter `7.9`, Statutory accuracy `9.2`, Reasoning `8.0`.
 
 **Benchmark v3 (held-out citations)** checks retrieval against the Court's own citations:
 
@@ -141,12 +158,62 @@ The ground truth is the target judgment's `doc_id`, and ranking is at judgment l
 | Full funnel                  | 0.1133 | 0.2067 | 0.2667 | 0.4067 | 0.1844 [0.1349, 0.2451] | 0.1945  | 0.3206    | 2615.4 | 12098.4 |
 | Full without authority prior | 0.1133 | 0.2133 | 0.2667 | 0.4067 | 0.1861 [0.1370, 0.2470] | 0.1959  | 0.3206    | 2658.2 | 12745.1 |
 
+### 2024 Statutory Concordance Ablation (ON vs. OFF)
+
+Retrieval-only ablation via `scripts/run_ieee_ablations.py` (commit `0830980`): mapped IPC/CrPC/Evidence Act sections are rewritten to their exact 2024 BNS/BNSS/BSA equivalents with strict anti-leakage verification, then evaluated under concordance OFF vs. ON (paired bootstrap 95% CI, 1,000 resamples, seed 42).
+
+**v2 (`n = 19` verified BNS/BNSS/BSA rewrites):**
+
+| Condition                    | Hit@1  | Hit@3  | Hit@5  | Hit@10 | MRR@10 [95% CI]         | nDCG@10 |
+| ---------------------------- | ------ | ------ | ------ | ------ | ----------------------- | ------- |
+| Original old-code (OFF)      | 0.4211 | 0.6842 | 0.7895 | 0.7895 | 0.5561 [0.3631, 0.7246] | 0.6140  |
+| Rewritten BNS/BNSS/BSA (OFF) | 0.4737 | 0.5789 | 0.6842 | 0.7368 | 0.5566 [0.3447, 0.7474] | 0.5997  |
+| Rewritten BNS/BNSS/BSA (ON)  | 0.4737 | 0.5789 | 0.6842 | 0.7895 | 0.5651 [0.3611, 0.7566] | 0.6179  |
+
+- **Paired delta (ON − OFF, 95% CI):** Hit@10 `+0.0526 [+0.0000, +0.1579]`, MRR@10 `+0.0085 [-0.0015, +0.0250]`, nDCG@10 `+0.0182 [-0.0015, +0.0544]`.
+
+**v3b (`n = 23` verified BNS/BNSS/BSA rewrites, `exclude_self=True`):**
+
+| Condition                    | Hit@1  | Hit@3  | Hit@5  | Hit@10 | MRR@10 [95% CI]         | nDCG@10 |
+| ---------------------------- | ------ | ------ | ------ | ------ | ----------------------- | ------- |
+| Original old-code (OFF)      | 0.0435 | 0.1304 | 0.1739 | 0.4348 | 0.1285 [0.0473, 0.2343] | 0.1594  |
+| Rewritten BNS/BNSS/BSA (OFF) | 0.0870 | 0.1739 | 0.2174 | 0.3043 | 0.1440 [0.0459, 0.2754] | 0.1516  |
+| Rewritten BNS/BNSS/BSA (ON)  | 0.0870 | 0.1304 | 0.1739 | 0.4783 | 0.1568 [0.0600, 0.2875] | 0.1786  |
+
+- **Paired delta (ON − OFF, 95% CI):** Hit@10 `+0.1739 [+0.0435, +0.3478]` (statistically significant), MRR@10 `+0.0129 [-0.0149, +0.0396]`, nDCG@10 `+0.0270 [-0.0054, +0.0681]`.
+
+### Expanded Out-of-Scope (OOS) Refusal Calibration (`n = 40` OOS vs. `n = 150` in-scope v2)
+
+Retrieval-only calibration via `scripts/run_ieee_ablations.py` (commit `0830980`), combining the 5 existing v2 OOS prompts with 35 additional prompts across Indian non-criminal law and foreign/non-legal domains against the 150 in-scope v2 `best_relevance` scores.
+
+- **`best_relevance` summary:**
+  - In-scope (`n = 150`): median `0.9586` (mean `0.7629`).
+  - All OOS (`n = 40`): median `0.0665` (mean `0.2274`).
+  - Indian civil/non-criminal OOS (`n = 29`): median `0.0834` (mean `0.2853`, max `0.9986`).
+  - Foreign / non-legal OOS (`n = 11`): median `0.0166` (mean `0.0745`; foreign law `n = 6` median `0.0619`, non-legal `n = 5` median `0.0002`, max `0.0174`).
+- **Exact AUROC (higher `best_relevance` = in-scope):** In-scope vs. All OOS (`n = 40`): `0.8808` | vs. Indian civil/non-criminal (`n = 29`): `0.8498` | vs. Foreign / non-legal (`n = 11`): `0.9624`.
+
+| Threshold | All OOS refused (`n=40`) | Indian non-criminal refused (`n=29`) | Foreign / non-legal refused (`n=11`) | In-scope false refusal (`n=150`) | In-scope Hit@1 lost (`n=66`) |
+| --------- | ------------------------ | ------------------------------------ | ------------------------------------ | -------------------------------- | ---------------------------- |
+| `0.02`    | 12/40 (0.3000)           | 5/29 (0.1724)                        | 7/11 (0.6364)                        | 1/150 (0.0067)                   | 0/66 (0.0000)                |
+| `0.05`    | 17/40 (0.4250)           | 9/29 (0.3103)                        | 8/11 (0.7273)                        | 4/150 (0.0267)                   | 1/66 (0.0152)                |
+| `0.10`    | 24/40 (0.6000)           | 15/29 (0.5172)                       | 9/11 (0.8182)                        | 11/150 (0.0733)                  | 3/66 (0.0455)                |
+| `0.15`    | 26/40 (0.6500)           | 17/29 (0.5862)                       | 9/11 (0.8182)                        | 14/150 (0.0933)                  | 4/66 (0.0606)                |
+| `0.20`    | 26/40 (0.6500)           | 17/29 (0.5862)                       | 9/11 (0.8182)                        | 18/150 (0.1200)                  | 4/66 (0.0606)                |
+| `0.30`    | 30/40 (0.7500)           | 20/29 (0.6897)                       | 10/11 (0.9091)                       | 23/150 (0.1533)                  | 6/66 (0.0909)                |
+| `0.50`    | 33/40 (0.8250)           | 22/29 (0.7586)                       | 11/11 (1.0000)                       | 34/150 (0.2267)                  | 10/66 (0.1515)               |
+| `0.70`    | 35/40 (0.8750)           | 24/29 (0.8276)                       | 11/11 (1.0000)                       | 44/150 (0.2933)                  | 13/66 (0.1970)               |
+| `0.85`    | 36/40 (0.9000)           | 25/29 (0.8621)                       | 11/11 (1.0000)                       | 57/150 (0.3800)                  | 20/66 (0.3030)               |
+| `0.90`    | 36/40 (0.9000)           | 25/29 (0.8621)                       | 11/11 (1.0000)                       | 63/150 (0.4200)                  | 25/66 (0.3788)               |
+
+Scalar reranker thresholding cleanly rejects non-legal and foreign-law queries (AUROC `0.9624`), while near-domain Indian civil law drives false positives (scoring up to `0.9986`). Raising the threshold to capture most civil OOS queries therefore creates a sharp trade-off against in-scope false refusals (up to `63/150` and `25/66` Hit@1 lost at `0.90`).
+
 The web UI has an **Evaluation** page that draws these charts in the browser from the same `results.json`.
 
 ## 5. Demo
 
 1. **Warm the cache:** run `python scripts/run_demo_queries.py`, which answers the five demo queries in [data/demo_queries.json](data/demo_queries.json). Each query is checked against the full index before it is marked `"verified": true`.
-2. **Start the web UI:** `nohup python server.py --port 8000 > ~/Pratik/workspace/logs/server.log 2>&1 &`. Never run it at the same time as indexing.
+2. **Start the web UI:** `nohup python server.py --port 8000 > $LOGS_DIR/server.log 2>&1 &`. Never run it at the same time as indexing.
 3. **Open it** through the port-forward or tunnel command given in the run instructions.
 
 In the UI each judgment appears as one card. It shows:
@@ -171,7 +238,7 @@ python -m unittest discover tests                                               
 
 - **Small models:** CPU only (no GPU was available), so only small embedding and reranker models are used.
 - **Synthetic queries:** they share vocabulary with their source passages, which favours BM25. The human query set is small.
-- **Heuristic tags:** role tags are heuristic (about 47% of passages are Unclassified). Statute extraction is regex-based.
+- **Heuristic tags:** role tags are heuristic (`21,723 / 52,101` parent sections, `41.69%`, are Unclassified across the full corpus). Statute extraction is regex-based.
 - **No overruling detection.**
 - **Narrow scope:** Supreme Court criminal judgments 2018–2025 only, English only.
 - **Answers:** the answer LLM and the judge LLM come from different providers, but both are automated judgments. Always verify citations on the official source.
