@@ -10,6 +10,8 @@ A lawyer types a legal question or the facts of a matter. The system returns ran
 
 This is an academic research project (B.E. major project), not a product. It is **not legal advice**.
 
+> **New to Legal AI or IR metrics?** Read the [Plain-English Project & Evaluation Guide](docs/PLAIN_ENGLISH_GUIDE.md) for a jargon-free walkthrough with real examples of every test.
+
 ---
 
 ## 1. Problem
