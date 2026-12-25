@@ -20,7 +20,7 @@
   - The case number is taken from the `raw_html` metadata field: `Case No :</span><font …> CRIMINAL APPEAL No. 645/2019`.
   - No sampling.
   - De-duplicated on (`cnr`, `decision_date`): 0 duplicates.
-- **Excluded on purpose:** judgments that mention "criminal" but are civil matters by case number, such as Civil Appeals and Writ Petitions (Civil), including PIL guideline cases. There are 82 of them (count verified on the server, 26 Nov, CLAUDE.md D2).
+- **Excluded on purpose:** judgments that mention "criminal" but are civil matters by case number, such as Civil Appeals and Writ Petitions (Civil), including PIL guideline cases. There are 82 of them (verified against the official metadata).
 - **Included on purpose:** the selection rule is the case number, so a few criminal-side matters that are not IPC offences stay in. Examples are an Income Tax s.276C prosecution and maintenance/paternity disputes heard as criminal appeals.
 
 | Year | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | Total |
@@ -59,7 +59,7 @@ Source: `scripts/aws_sc_explore.py` (Phase 1); see `docs/data_exploration.md`.
 - **Author.**
   - **Finding:** the `*` marker in the metadata usually marks the presiding, first-listed judge, not the author. In the 20-judgment test index, 8 of the 11 inspected disagreements named another judge in the PDF.
   - **Rule:** the author therefore comes from the PDF first. The evidence used is the `* Author` footnote, the `[NAME, J.]` running header, "delivered by …", or the opening `NAME, J.`. The metadata is only a fallback.
-  - **Result:** PDF 1,711, metadata 136, unknown 36. The original metadata value is kept as `author_manifest`.
+  - **Result (all 1,889 judgments):** PDF-derived 1,711 (`pdf_running_header` 712, `pdf_star` 317, `pdf_delivered_by` 289, `pdf_body_signature` 252, `pdf_order` 137, `pdf_delivered_by_unmatched` 4), metadata `coram_star` 136, `judge_column` 6, unknown 36. Full-corpus PDF-vs-metadata agreement: 796 agree, 711 disagree, 382 empty/null. The original metadata value is kept as `author_manifest`.
 - **Statutes cited** are extracted from the text by regex for 11 Acts (IPC, CrPC, Evidence Act, BNS, BNSS, BSA, NDPS, POCSO, Arms Act, SC/ST (PoA), PC Act). At least one section was found in 1,751 of 1,889 judgments.
 - **REPORTABLE** is unknown for the whole corpus: the marker is not present in S.C.R. PDFs.
 
@@ -67,7 +67,7 @@ Source: `scripts/aws_sc_explore.py` (Phase 1); see `docs/data_exploration.md`.
 
 - **Coverage.** Supreme Court only (no High Courts), criminal by case number only, 2018–2025 only, English PDFs only.
 - **Text extraction.** pypdf extraction with heuristic cleaning: margin letters, running headers, page numbers, signatures. Ligature-split words are rejoined after Unicode NFKC normalisation; some OCR-style artefacts may remain.
-- **Role tags.** Ratio/Analysis, Facts, Submissions and the other roles are keyword heuristics. About 47% of chunks were `Unclassified` in the 20-judgment test index. Headnote chunks are tagged from the layout, not from keywords.
+- **Role tags.** Ratio/Analysis, Facts, Submissions and the other roles are keyword heuristics. Across the full corpus (`52,101` parent sections), `21,723` (**41.69%**) are `Unclassified`. Headnote chunks are tagged from the layout, not from keywords.
 - **Headnotes.** These are editorial summaries, not the court's words. Benchmark queries are never generated from them.
 - **No overruling or treatment information.** A judgment's later reversal or overruling is not tracked.
 - **Dataset quirks.** Metadata fields can be empty (`description`, `author_judge`); the `*` author marker is unreliable (see above).

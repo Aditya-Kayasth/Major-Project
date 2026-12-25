@@ -81,7 +81,6 @@ class TestQueryPrefix(unittest.TestCase):
     def test_auto_prefix_for_bge_english(self):
         self.assertEqual(resolve_query_instruction("BAAI/bge-small-en-v1.5"), BGE_QUERY_INSTRUCTION)
         self.assertEqual(resolve_query_instruction("BAAI/bge-m3"), "")
-        self.assertEqual(resolve_query_instruction("zeroentropy/zembed-1"), "")
         self.assertEqual(resolve_query_instruction("BAAI/bge-small-en-v1.5", ""), "")
         self.assertEqual(resolve_query_instruction("any", "query: "), "query: ")
 

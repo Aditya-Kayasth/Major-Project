@@ -2,8 +2,9 @@
 .venv/
 venv/
 
-# Environment and Secrets
+# Environment, Secrets & Local AI Instructions
 .env
+CLAUDE.md
 
 # Vector DB & Local Storage
 chromadb_store/

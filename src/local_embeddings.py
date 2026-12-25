@@ -1,11 +1,9 @@
 """Local Neural Embedding Engine for Indian Legal RAG.
 
-CPU plan (CLAUDE.md D4): BAAI/bge-small-en-v1.5, fp32 on CPU, auto device.
+Default model: BAAI/bge-small-en-v1.5, fp32 on CPU, auto device selection.
 - Queries get the BGE instruction prefix; documents get none (asymmetric retrieval).
-  Models whose sentence-transformers config defines a "query" prompt (e.g. zembed-1) use
-  that prompt instead.
+  Models whose sentence-transformers config defines a "query" prompt use that prompt instead.
 - torch threads are set explicitly (NUM_THREADS / INDEX_TORCH_THREADS).
-- The CUDA branches (bf16/fp16, VRAM check) are kept for the stretch GPU run only.
 """
 
 import logging
@@ -87,16 +85,6 @@ class LocalEmbeddingEngine:
         configure_torch_backends()
         if self.num_threads:
             torch.set_num_threads(int(self.num_threads))
-
-        if self.device == "cuda":  # stretch GPU run only
-            try:
-                total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
-                if "zembed" in self.model_name.lower() and total_vram_gb < 7.0:
-                    logger.warning(f"GPU VRAM {total_vram_gb:.1f} GB < 7 GB for '{self.model_name}'; using bge-small.")
-                    self.model_name = "BAAI/bge-small-en-v1.5"
-                    self.query_prefix = resolve_query_instruction(self.model_name, "auto")
-            except Exception:
-                pass
 
         dtype = self._dtype()
         logger.info(f"Loading embedding model '{self.model_name}' on '{self.device}' ({dtype}), "

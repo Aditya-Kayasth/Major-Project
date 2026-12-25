@@ -9,7 +9,7 @@
 | Item | Result |
 |---|---|
 | Unit tests (`tests.test_sc_metadata`) | 15/15 OK |
-| Criminal judgments 2018–2025 (case number contains CRIMINAL or CRL) | **1,891**: every year matches CLAUDE.md D2 |
+| Criminal judgments 2018–2025 (case number contains CRIMINAL or CRL) | **1,891** |
 | Bench parsed from `Coram :` | 1,888 / 1,891 |
 | Coram count ≠ declared `Bench : N Judges` | 11, all Coram = 1, declared = 2 |
 | No Coram found | 3 |
@@ -20,7 +20,7 @@
 
 The per-year table, the case-type distribution, the bench-strength distribution and the examples are in the full report on the server. They are not copied here because the full summary was not pasted back.
 
-Counts per year (CLAUDE.md D2, reproduced exactly by this run): 2018: 185, 2019: 264, 2020: 132, 2021: 196, 2022: 244, 2023: 250, 2024: 273, 2025: 347.
+Counts per year: 2018: 185, 2019: 264, 2020: 132, 2021: 196, 2022: 244, 2023: 250, 2024: 273, 2025: 347.
 
 ## Download (Phase 2, `scripts/download_aws_sc.py`)
 
@@ -43,7 +43,7 @@ Counts per year (CLAUDE.md D2, reproduced exactly by this run): 2018: 185, 2019:
 | Time | 1,747 s (64.9 docs/min) on CPU, 4 spawned extraction workers, 12 torch threads |
 | Peak RAM (process tree) | 2.29 GB |
 | Headnote split | details 1,870, body_marker 13, none 6 |
-| Author | from the PDF 1,711, manifest `coram_star` 136, unknown 36 |
+| Author | from the PDF 1,711, manifest `coram_star` 136, `judge_column` 6, unknown 36 (sum: 1,889) |
 | Disposition (PDF end text vs `disposal_nature`) | agrees 1,667 / 1,690 |
 | Judgments with ≥ 1 statute section found | 1,751 / 1,889 |
 

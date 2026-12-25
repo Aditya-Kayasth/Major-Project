@@ -314,7 +314,7 @@ class VectorStoreManager:
     def _embed_texts_batch(
         self, texts: List[str], task_type: str = "RETRIEVAL_DOCUMENT"
     ) -> List[List[float]]:
-        """Embed text batch using LocalEmbeddingEngine (zembed-1/bge) or Gemini API."""
+        """Embed text batch using LocalEmbeddingEngine (e.g. bge-small-en-v1.5) or Gemini API."""
         if not texts:
             return []
 

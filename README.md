@@ -22,6 +22,17 @@ We solve a measurable part of it: **finding the right Supreme Court criminal jud
 
 Not claimed: replacing legal research, overruling/treatment tracking, or courts other than the Supreme Court.
 
+## Live Demo & Visual Results
+
+Screenshots of the FastAPI + browser interface (drop images into `docs/images/` to render them here):
+
+- **Hybrid Search & Judgment Cards** *(metadata chips, matched passages, role labels, bench/year filters, official PDF links)*  
+  ![Hybrid Search UI](docs/images/search_ui.png)
+- **Grounded Answer, Concordance & Citation Check** *(`[Precedent N]` links, low-confidence refusal badge, deterministic citation check)*  
+  ![Grounded Answer and Citation Check](docs/images/grounded_answer.png)
+- **Evaluation Dashboard** *(Hit@k, MRR@10 with 95% CIs, latency percentiles, refusal sweep)*  
+  ![Evaluation Dashboard](docs/images/evaluation_dashboard.png)
+
 ## 2. Data
 
 All Supreme Court of India **criminal** judgments (by case number) from **2018–2025**, taken from the AWS Open Data dataset "Indian Supreme Court Judgments" (CC-BY-4.0).
@@ -214,25 +225,22 @@ The web UI has an **Evaluation** page that draws these charts in the browser fro
 
 ## 5. Demo
 
-1. **Warm the cache:** run `python scripts/run_demo_queries.py`, which answers the five demo queries in [data/demo_queries.json](data/demo_queries.json). Each query is checked against the full index before it is marked `"verified": true`.
-2. **Start the web UI:** `nohup python server.py --port 8000 > $LOGS_DIR/server.log 2>&1 &`. Never run it at the same time as indexing.
-3. **Open it** through the port-forward or tunnel command given in the run instructions.
+1. **Warm the demo cache:** `python scripts/run_demo_queries.py` runs the five demo queries in [data/demo_queries.json](data/demo_queries.json) and verifies each against the index.
+2. **Start the web UI:** `python server.py --port 8000` (serves the FastAPI backend and static frontend at `http://localhost:8000`).
 
-In the UI each judgment appears as one card. It shows:
+Each judgment appears as one card displaying:
+- **metadata chips:** citation, date, bench strength, author (with source), disposal, and extracted statutes
+- up to two matched passages with rhetorical role labels
+- year and bench-strength filters, per-stage timing breakdown, **LOW CONFIDENCE** and citation-check badges, and official PDF links
 
-- **chips:** citation, date, bench, author, disposal, statutes
-- up to two passages, each with its role
-- year and bench filters
-- a stage-timing line
-- the **LOW CONFIDENCE** and citation-check badges
-
-## 6. Running it (server)
+## 6. Running It
 
 ```bash
 python scripts/download_aws_sc.py --years 2018-2025 --criminal-only --workers 8    # PDFs + manifest
 python index_corpus.py --collection sc_criminal_cpu                                 # resumable index
 python scripts/generate_benchmark_v2.py --collection sc_criminal_cpu                # benchmark v2 queries
-python scripts/evaluate_v2.py --collection sc_criminal_cpu                          # results.json/.md
+python scripts/evaluate_v2.py --collection sc_criminal_cpu                          # results.json / results.md
+python scripts/run_ieee_ablations.py --collection sc_criminal_cpu                   # audit, concordance & OOS ablations
 python -m unittest discover tests                                                   # unit tests
 ```
 
