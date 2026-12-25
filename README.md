@@ -24,14 +24,27 @@ Not claimed: replacing legal research, overruling/treatment tracking, or courts 
 
 ## Live Demo & Visual Results
 
-Screenshots of the FastAPI + browser interface (drop images into `docs/images/` to render them here):
+### Web UI Screenshots
 
-- **Hybrid Search & Judgment Cards** *(metadata chips, matched passages, role labels, bench/year filters, official PDF links)*  
-  ![Hybrid Search UI](docs/images/search_ui.png)
-- **Grounded Answer, Concordance & Citation Check** *(`[Precedent N]` links, low-confidence refusal badge, deterministic citation check)*  
-  ![Grounded Answer and Citation Check](docs/images/grounded_answer.png)
-- **Evaluation Dashboard** *(Hit@k, MRR@10 with 95% CIs, latency percentiles, refusal sweep)*  
-  ![Evaluation Dashboard](docs/images/evaluation_dashboard.png)
+- **Hybrid Search & 2024 Concordance** — *Section 103 BNS automatically expands to Section 302 IPC and surfaces `JAYAMMA & ANR v. STATE OF KARNATAKA` (`2021 INSC 287`) with `Ratio/Analysis` and editorial `Headnote` passages.*  
+  ![Hybrid Search UI with 2024 Concordance](docs/images/search_ui.png)
+- **Out-of-Scope Low-Confidence Refusal** — *An Indian capital-gains tax query scores `0.009 < 0.02`, triggering the refusal gate with zero LLM calls.*  
+  ![Out-of-Scope Low-Confidence Refusal](docs/images/oos_refusal.png)
+- **Precedent Cards (Below-Gate Retrieval)** — *Judgment cards from the OOS capital-gains tax query showing citation, date, bench strength, author, disposal, extracted statutes, rhetorical role tags, and low-relevance scores (`0.009`, `0.007`).*  
+  ![Precedent Cards with Metadata Chips](docs/images/precedent_cards.png)
+- **Built-in Evaluation Dashboard** — *Browser-rendered `Hit@k`, `MRR@10` with 95% bootstrap CIs, latency percentiles, and query-type breakdown read from `results.json`.*  
+  ![Built-in Evaluation Dashboard](docs/images/evaluation_dashboard.png)
+
+### Evaluation Figures
+
+Generated from the verified metrics below via `scripts/generate_ieee_figures.py` (300 DPI `.png` and vector `.pdf` in `docs/images/`):
+
+- **Synthetic vs. Real-Citation Gap & Query-Type Split** — *`MRR@10` drops from ~`0.56` on synthetic `v2` to ~`0.18` on real court citations (`v3b`), while BM25 leads lexical fact patterns and the reranker leads paraphrased legal issues.*  
+  ![Retrieval Gap and Query-Type Breakdown](docs/images/fig_retrieval_gap.png)
+- **2024 Statutory Concordance Ablation (ON vs. OFF)** — *Enabling IPC/CrPC/IEA ↔ BNS/BNSS/BSA expansion restores `Hit@10` on `v2` (`0.737 → 0.789`) and delivers a statistically significant `+17.4 pp` gain on `v3b` (`0.304 → 0.478`, 95% CI `[+4.4, +34.8]`).*  
+  ![2024 Statutory Concordance Ablation](docs/images/fig_concordance_ablation.png)
+- **Expanded Out-of-Scope (OOS) Refusal Calibration** — *Scalar reranker thresholding separates foreign/non-legal queries cleanly (`AUROC 0.962`), whereas near-domain Indian civil law scores up to `0.999` and forces a sharp false-refusal trade-off.*  
+  ![Expanded OOS Refusal Calibration](docs/images/fig_oos_calibration.png)
 
 ## 2. Data
 
@@ -199,11 +212,17 @@ Retrieval-only ablation via `scripts/run_ieee_ablations.py` (commit `0830980`): 
 
 Retrieval-only calibration via `scripts/run_ieee_ablations.py` (commit `0830980`), combining the 5 existing v2 OOS prompts with 35 additional prompts across Indian non-criminal law and foreign/non-legal domains against the 150 in-scope v2 `best_relevance` scores.
 
-- **`best_relevance` summary:**
-  - In-scope (`n = 150`): median `0.9586` (mean `0.7629`).
-  - All OOS (`n = 40`): median `0.0665` (mean `0.2274`).
-  - Indian civil/non-criminal OOS (`n = 29`): median `0.0834` (mean `0.2853`, max `0.9986`).
-  - Foreign / non-legal OOS (`n = 11`): median `0.0166` (mean `0.0745`; foreign law `n = 6` median `0.0619`, non-legal `n = 5` median `0.0002`, max `0.0174`).
+- **`best_relevance` quartile summary:**
+
+| Subset                         | `n` | `min`    | `p25`    | `median` | `mean`   | `p75`    | `max`    |
+| ------------------------------ | --- | -------- | -------- | -------- | -------- | -------- | -------- |
+| In-scope (v2)                  | 150 | `0.0199` | `0.6355` | `0.9586` | `0.7629` | `0.9968` | `1.0000` |
+| All OOS                        | 40  | `0.0000` | `0.0172` | `0.0665` | `0.2274` | `0.3290` | `0.9986` |
+| OOS: Indian civil/non-criminal | 29  | `0.0055` | `0.0330` | `0.0834` | `0.2853` | `0.4422` | `0.9986` |
+| OOS: Foreign / non-legal       | 11  | `0.0000` | `0.0003` | `0.0166` | `0.0745` | `0.0619` | `0.4366` |
+| Foreign law only               | 6   | `0.0014` | `0.0211` | `0.0619` | `0.1335` | `0.1895` | `0.4366` |
+| Non-legal only                 | 5   | `0.0000` | `0.0001` | `0.0002` | `0.0036` | `0.0003` | `0.0174` |
+
 - **Exact AUROC (higher `best_relevance` = in-scope):** In-scope vs. All OOS (`n = 40`): `0.8808` | vs. Indian civil/non-criminal (`n = 29`): `0.8498` | vs. Foreign / non-legal (`n = 11`): `0.9624`.
 
 | Threshold | All OOS refused (`n=40`) | Indian non-criminal refused (`n=29`) | Foreign / non-legal refused (`n=11`) | In-scope false refusal (`n=150`) | In-scope Hit@1 lost (`n=66`) |
